@@ -1,0 +1,14 @@
+citHeader("To cite arealinfill in publications, use:")
+
+bibentry(
+  bibtype = "Unpublished",
+  title = "Infill Identification and Inference with Spatial Data",
+  author = person("Christopher W.", "Engh"),
+  year = "2026",
+  note = "Working paper and accompanying R package",
+  textVersion = paste(
+    "Engh, Christopher W. (2026).",
+    "Infill Identification and Inference with Spatial Data.",
+    "Working paper and R package arealinfill."
+  )
+)

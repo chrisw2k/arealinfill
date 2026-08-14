@@ -1,0 +1,121 @@
+---
+title: "Areal-Infill Estimation and Map-Based Inference"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Areal-Infill Estimation and Map-Based Inference}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+## The data and target
+
+`arealinfill` expects an `sf` object with one polygon row per observed region.
+The outcome, target, and control variables are regional means. The required mass
+column supplies their common denominator and defines the target weighting. For
+example, population means require population mass; land area is not an
+interchangeable substitute.
+
+```{r}
+library(arealinfill)
+dat <- ai_example_grid(6)
+dat
+```
+
+The point estimator compares neighboring regions, computes one local slope
+around each region, and averages all local slopes by mass.
+
+```{r}
+fit <- ai_fit(y ~ x, dat, mass = ~ mass)
+summary(fit)
+head(ai_diagnose(fit))
+```
+
+Every region enters. When there are no nuisance controls, each neighborhood
+must have enough local treatment variation to estimate every reported effect.
+
+## Nuisance controls
+
+The main formula lists the effects to estimate and report. Variables that
+should be accounted for but whose slopes are not themselves estimands belong
+in `controls`.
+
+```{r}
+centers <- sf::st_coordinates(sf::st_centroid(sf::st_geometry(dat)))
+dat$east <- as.numeric(centers[, 1] > 0.5)
+fit_controlled <- ai_fit(y ~ x, dat, mass = ~ mass, controls = ~ east)
+coef(fit_controlled)
+```
+
+The estimator first partials the controls out of the neighboring treatment and
+outcome differences. A control may be constant in a neighborhood or redundant
+with another control; its slope is not reported. The effect of interest is
+estimable only if its own movement remains after this partialling-out step. If
+a target variable is locally collinear with the controls, `ai_fit()` stops
+rather than returning an arbitrary coefficient. Where a control is constant,
+it contributes no local difference; the maintained smoothness of its
+coefficient makes the remaining approximation error small as regions shrink.
+
+This distinction is maintained in every inference refit. Coefficients,
+standard errors, confidence intervals, and p-values contain the effects in the
+main formula only. Controls must nevertheless be regional means that can be
+aggregated with the same mass. For a binary control, its coarsened value is its
+mass-weighted share inside the merged region.
+
+## Coarsening bootstrap
+
+The first inference procedure repeatedly erases observed shared boundaries
+until `m` connected unions remain. It reconstructs all coarse means from
+additive totals and applies the same estimator.
+
+```{r, eval=FALSE}
+coarse <- ai_coarsen(fit, m = 18, B = 999, seed = 2026)
+summary(coarse)
+confint(coarse)
+ai_test(coarse, null = 0)
+```
+
+The point estimate shown in every result is still the full-`n` estimate. The
+coarse maps estimate its reference distribution. Coverage requires the merge
+rule to match a projective map-making process, sufficient forgetting of the
+observed fine map, the correct cross-resolution rate, and a common limiting
+law. The software cannot infer those assumptions from one observed map.
+
+## Merge-influence inference
+
+The second procedure does not treat an `n - 1` map as a bootstrap sample. It
+uses the change caused by one merge to estimate that boundary site's local
+influence.
+
+```{r, eval=FALSE}
+influence <- ai_influence(fit, B = 999, seed = 2026)
+summary(influence, reference = "normal")
+ai_test(influence, reference = "simulation")
+```
+
+Automatic sites have disjoint graph buffers. Validity still requires those
+sites to span the estimator's leading map variation and the centered merge
+effects to recover the relevant local influences.
+
+## Multiple treatments
+
+For a fixed number of reported effects, each local scalar denominator becomes
+a residualized target matrix. With no controls, this is the usual treatment
+Gram matrix.
+
+```{r}
+dat2 <- ai_example_grid(6, multiple = TRUE)
+fit2 <- ai_fit(y ~ x1 + x2, dat2, mass = "mass")
+coef(fit2)
+```
+
+Inference is for a prespecified scalar combination, such as the difference
+between two average effects.
+
+```{r, eval=FALSE}
+coarse2 <- ai_coarsen(fit2, m = 18, B = 999, seed = 2026)
+ai_test(coarse2, contrast = c(x1 = 1, x2 = -1), null = 0)
+```

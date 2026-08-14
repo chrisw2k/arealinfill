@@ -1,0 +1,32 @@
+Package: arealinfill
+Type: Package
+Title: Local-Difference Estimation and Map-Based Inference for Areal Data
+Version: 0.2.0
+Authors@R: person(
+    given = "Christopher W.",
+    family = "Engh",
+    role = c("aut", "cre", "cph"),
+    email = "replace-with-your-email@example.com"
+  )
+Description: Implements local-difference estimation for treatment effects
+    observed through polygon-level spatial aggregates. Variables whose local
+    slopes are not of interest may be partialled out without requiring those
+    nuisance slopes to be identified. The package provides two map-based
+    inference procedures: an m-out-of-n coarsening bootstrap and a one-boundary
+    merge-influence method. Point estimates always use all observed regions.
+    Inference treats the regional map as the source of uncertainty and
+    therefore requires the maintained map-generating assumptions described in
+    the accompanying paper.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Depends: R (>= 4.1.0)
+Imports:
+    sf (>= 1.0-14),
+    spdep (>= 1.3-0)
+Suggests:
+    knitr,
+    rmarkdown,
+    testthat (>= 3.0.0)
+Config/testthat/edition: 3
+VignetteBuilder: knitr
+RoxygenNote: 7.3.2

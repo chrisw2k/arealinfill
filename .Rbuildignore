@@ -1,0 +1,6 @@
+^\.github$
+^README\.Rmd$
+^arealinfill.*\.tar\.gz$
+^\.Rproj\.user$
+^.*\.Rproj$
+
